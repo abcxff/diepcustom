@@ -82,9 +82,6 @@ export const magicNum = (function magicNum(build: string) {
     return res >>> 0; // unsigned
 })(buildHash);
 
-/** Spatial Hash Grid Cell Size for physics */
-export const hashGridCellSize: number = 7;
-
 /** Amount of TICKs before the next boss spawn attempt */
 export const bossSpawningInterval = 45 * 60 * tps;
 
