@@ -377,11 +377,11 @@ export default class ClientCamera extends CameraEntity {
                 if (!Entity.exists(entity)) throw new Error("wtf");
                 // add untracked children, if it has any
                 if (entity.children.length && !entity.isChild) {
-                    for (let child of entity.children) {
+                    for (const child of entity.children) {
                         if (this.view.findIndex(r => r.id === child.id) === -1) {
-                            this.view.push.apply(this.view, entity.children);
-                            creations.push.apply(creations, entity.children);
-                        } //else if (child.hash === 0) deletes.push({hash: child.preservedHash, id: child})
+                            this.view.push(child);
+                            creations.push(child);
+                        }
                     }
                 }
             }
