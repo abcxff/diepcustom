@@ -240,9 +240,9 @@ export default class ObjectEntity extends Entity {
             const globalEntities = this.game.entities.globalEntities;
             const id = this.id;
 
-            if (!globalEntities.includes(id)) return;
-
-            util.removeFast(globalEntities, globalEntities.indexOf(id));
+            if (globalEntities.includes(id)) {
+                util.removeFast(globalEntities, globalEntities.indexOf(id));
+            }
         }
 
         super.delete();
