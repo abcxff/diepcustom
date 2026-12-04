@@ -143,10 +143,8 @@ export default class EntityManager {
             LivingEntity.handleCollision(entityA, entityB);
         }
     }.bind(this);
-    
-    public preTick(tick: number) {
-        this.collisionManager.preTick(tick);
 
+    private populateCollisionGrid() {
         while (!this.inner[this.lastId] && this.lastId >= 0) {
             this.lastId -= 1;
         }
@@ -160,6 +158,11 @@ export default class EntityManager {
                 this.collisionManager.insert(entity);
             }
         }
+    }
+    
+    public preTick(tick: number) {
+        this.collisionManager.preTick(tick);
+        this.populateCollisionGrid();
     }
 
     public postTick(tick: number) {
@@ -176,8 +179,6 @@ export default class EntityManager {
 
     /** Ticks all entities in the game. */
     public tick(tick: number) {
-        this.collisionManager.forEachCollisionPair(this.handleCollision);
-
         for (let id = 0; id <= this.lastId; ++id) {
             const entity = this.inner[id];
 
@@ -199,6 +200,10 @@ export default class EntityManager {
                 entity.tick(tick);
             }
         }
+
+        this.collisionManager.preTick(tick);
+        this.populateCollisionGrid();
+        this.collisionManager.forEachCollisionPair(this.handleCollision);
 
         for (let i = this.AIs.length; --i >= 0;) {
             if (!Entity.exists(this.AIs[i].owner)) {
