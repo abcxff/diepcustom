@@ -28,7 +28,7 @@ import { ArenaFlags } from "../Const/Enums";
 export class SandboxShapeManager extends ShapeManager {
     protected get wantedShapes() {
         let i = 0;
-        for (const client of this.game.clients) {
+        for (const client of this.arena.game.clients) {
             if (client.camera) i += 1;
         }
         return Math.floor(i * 12.5);
@@ -49,7 +49,7 @@ export default class SandboxArena extends ArenaEntity {
 
         this.arenaData.values.flags |= ArenaFlags.canUseCheats;
         this.state = ArenaState.OPEN; // Sandbox should start instantly, no countdown
-        this.game.enableAchievements = false;
+        this.enableAchievements = false;
 
         this.setSandboxArenaSize(0);
     }

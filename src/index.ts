@@ -62,7 +62,8 @@ app.ws("/*", {
             return ws.close();
         }
         connections.set(ipAddress, conns + 1);
-        const game = GameServer.games.find(({ gamemode }) => gamemode === ws.getUserData().gamemode);
+        const candidates = GameServer.games.filter((game) => game.arena.gamemode === ws.getUserData().gamemode);
+        const game = candidates.length === 0 ? null : candidates.reduce((a, b) => a.clients.size <= b.clients.size ? a : b);
         if (!game) {
             return ws.close();
         }
@@ -98,7 +99,7 @@ app.get("/*", (res, req) => {
                 res.writeStatus("200 OK").end(JSON.stringify(TankDefinitions));
                 return;
             case "/servers":
-                res.writeStatus("200 OK").end(JSON.stringify(GameServer.games.map(({ gamemode, name }) => ({ gamemode, name }))));
+                res.writeStatus("200 OK").end(JSON.stringify(GameServer.games.map(({ arena, name }) => ({ gamemode: arena.gamemode, name }))));
                 return;
             case "/commands":
                 res.writeStatus("200 OK").end(JSON.stringify(config.enableCommands ? Object.values(commandDefinitions) : []));
@@ -163,7 +164,7 @@ app.listen(PORT, (success) => {
 
     util.saveToLog("Servers up", "All servers booted up.", 0x37F554);
     util.log("Dumping endpoint -> gamemode routing table");
-    for (const game of GameServer.games) console.log("> " + `localhost:${config.serverPort}/${game.gamemode}`.padEnd(40, " ") + " -> " + game.name);
+    for (const game of GameServer.games) console.log("> " + `localhost:${config.serverPort}/${game.arena.gamemode}`.padEnd(40, " ") + " -> " + game.name);
 });
 
 process.on("uncaughtException", (error) => {

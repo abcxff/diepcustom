@@ -29,7 +29,7 @@ export class MazeShapeManager extends ShapeManager {
     protected get wantedShapes() {
         // Uncomment to use scaled shape manager (might be slower)
         /*
-        const ratio = Math.ceil(Math.pow(this.game.arena.width / 2500, 2));
+        const ratio = Math.ceil(Math.pow(this.arena.width / 2500, 2));
 
         return Math.floor(12.5 * ratio);
         */

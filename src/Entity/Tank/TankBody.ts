@@ -96,7 +96,7 @@ export default class TankBody extends LivingEntity implements BarrelBase {
         // spawn protection
         this.styleData.values.flags |= StyleFlags.isFlashing;
         this.damageReduction = 0;
-        if (this.game.playersOnMap) this.setGlobalEntity();
+        if (this.game.arena.playersOnMap) this.setGlobalEntity();
 
         this.damagePerTick = 5;
         this.maxDamageMultiplier = 6;
@@ -188,7 +188,7 @@ export default class TankBody extends LivingEntity implements BarrelBase {
         if (client) {
             if (tank.upgradeMessage) client.notify(tank.upgradeMessage, 0x000000, 10000);
             
-            if (this.game.enableAchievements) {
+            if (this.game.arena.enableAchievements) {
                 sendAchievementEvent(client, "classChange", {
                     "class": id
                 });
@@ -208,7 +208,7 @@ export default class TankBody extends LivingEntity implements BarrelBase {
                 client.notify(`You've killed ${entity.nameData.values.name || "an unnamed tank"}`);
             }
 
-            if (this.game.enableAchievements) {
+            if (this.game.arena.enableAchievements) {
                 const victimIsTank = TankBody.isTank(entity);
 
                 sendAchievementEvent(client, "kill", {

@@ -34,7 +34,7 @@ const SCORE_PER_TICK = 0.2;
  */
 export class SurvivalShapeManager extends ShapeManager {
     protected get wantedShapes() {
-        const ratio = Math.ceil(Math.pow(this.game.arena.width / 2500, 2));
+        const ratio = Math.ceil(Math.pow(this.arena.width / 2500, 2));
         return Math.floor(12.5 * ratio);
     }
 }
@@ -101,7 +101,7 @@ export default class SurvivalArena extends ArenaEntity {
 
     public manageCountdown() {
         if (this.state === ArenaState.COUNTDOWN) {
-            this.arenaData.playersNeeded = MIN_PLAYERS - this.game.clientsAwaitingSpawn.size;
+            this.arenaData.playersNeeded = MIN_PLAYERS - this.clientsAwaitingSpawn.size;
             if (this.arenaData.values.playersNeeded <= 0) {
                 this.arenaData.flags |= ArenaFlags.gameReadyStart;
             } else {
@@ -115,7 +115,7 @@ export default class SurvivalArena extends ArenaEntity {
     public onGameStarted() {
         super.onGameStarted();
 
-        this.setSurvivalArenaSize(this.game.clientsAwaitingSpawn.size);
+        this.setSurvivalArenaSize(this.clientsAwaitingSpawn.size);
         this.arenaData.flags |= ArenaFlags.noJoining; // No joining once the game has started, and also no respawns
     }
 
