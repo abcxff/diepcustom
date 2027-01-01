@@ -125,25 +125,6 @@ export default class Client {
         this.lastPingTick = this.connectTick = game.tick;
     }
 
-    /** Changes the game server the client is connected to. */
-    public setGame(game: GameServer) {
-        if (this.game === game) return;
-
-        const wasAccepted = this.camera !== null;
-        this.game.clients.delete(this);
-
-        if (Entity.exists(this.camera)) this.camera.delete();
-        this.camera = null;
-
-        this.inputs = new ClientInputs(this);
-
-        this.game = game;
-        this.game.clients.add(this);
-        this.lastPingTick = this.connectTick = this.game.tick;
-
-        if (wasAccepted) this.acceptClient();
-    }
-
     /** Accepts the client and creates a camera for it. */
     public acceptClient() {
         this.write().u8(ClientBound.ServerInfo).stringNT(this.game.arena.gamemode).stringNT(config.host).send();
