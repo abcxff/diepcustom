@@ -17,14 +17,12 @@
 */
 
 import ArenaEntity from "../Native/Arena";
-import GameServer from "../Game";
 
 import Crasher from "../Entity/Shape/Crasher";
 import Pentagon from "../Entity/Shape/Pentagon";
 import Triangle from "../Entity/Shape/Triangle";
 import Square from "../Entity/Shape/Square";
 import AbstractShape from "../Entity/Shape/AbstractShape";
-import { removeFast } from "../util";
 
 /**
  * Used to balance out shape count in the arena, as well
@@ -32,8 +30,6 @@ import { removeFast } from "../util";
  */
 
 export default class ShapeManager {
-    /** Current game server */
-    protected game: GameServer;
     /** Arena whose shapes are being managed */
     protected arena: ArenaEntity;
     /** Stores all shapes */
@@ -41,7 +37,6 @@ export default class ShapeManager {
 
     public constructor(arena: ArenaEntity) {
         this.arena = arena;
-        this.game = arena.game;
     }
 
     /**
@@ -49,53 +44,42 @@ export default class ShapeManager {
      * Determines shape type by the random position chosen.
      */
     protected spawnShape(): AbstractShape {
-        let shape: AbstractShape;
         const {x, y} = this.arena.findSpawnLocation();
-        const rightX = this.arena.arenaData.values.rightX;
-        const leftX = this.arena.arenaData.values.leftX;
-        if (Math.max(x, y) < rightX / 10 && Math.min(x, y) > leftX / 10) {
-            // Pentagon Nest
-            shape = new Pentagon(this.game, Math.random() <= 0.05);
+        const shape = this.shapeForLocation(x, y);
 
-            shape.positionData.values.x = x;
-            shape.positionData.values.y = y;
-            shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
-        } else if (Math.max(x, y) < rightX / 5 && Math.min(x, y) > leftX / 5) {
-            // Crasher Zone
-            const isBig = Math.random() < .2;
-
-            shape = new Crasher(this.game, isBig);
-            
-            shape.positionData.values.x = x;
-            shape.positionData.values.y = y;
-            shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
-        } else {
-            // Fields of Shapes
-            const rand = Math.random();
-            if (rand < .04) {
-                shape = new Pentagon(this.game);
-
-                shape.positionData.values.x = x;
-                shape.positionData.values.y = y;
-                shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
-            } else if (rand < .20) { // < 16%
-                shape = new Triangle(this.game);
-
-                shape.positionData.values.x = x;
-                shape.positionData.values.y = y;
-                shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
-            } else { // if rand < 80%
-                shape = new Square(this.game);
-
-                shape.positionData.values.x = x;
-                shape.positionData.values.y = y;
-                shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
-            }
-        }
-
+        shape.positionData.values.x = x;
+        shape.positionData.values.y = y;
+        shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
         shape.scoreReward *= this.arena.shapeScoreRewardMultiplier;
 
         return shape;
+    }
+
+    /** Returns the shape to spawn at the given location. */
+    protected shapeForLocation(x: number, y: number): AbstractShape {
+        const rightX = this.arena.arenaData.values.rightX;
+        const leftX = this.arena.arenaData.values.leftX;
+
+        if (Math.max(x, y) < rightX / 10 && Math.min(x, y) > leftX / 10) {
+            // Pentagon Nest
+            return new Pentagon(this.arena.game, Math.random() <= this.alphaPentagonChance);
+        }
+
+        if (Math.max(x, y) < rightX / 5 && Math.min(x, y) > leftX / 5) {
+            // Crasher Zone
+            return new Crasher(this.arena.game, Math.random() < this.bigCrasherChance);
+        }
+
+        // Fields of Shapes
+        const rand = Math.random();
+        if (rand < this.pentagonChance) return new Pentagon(this.arena.game);
+
+        if (rand < this.triangleChance) { // < 16%
+            return new Triangle(this.arena.game);
+        }
+
+        // if rand < 80%
+        return new Square(this.arena.game);
     }
 
     /** Kills all shapes in the arena */
@@ -103,17 +87,46 @@ export default class ShapeManager {
         for(let i = 0; i < this.shapes.length; ++i) {
             this.shapes[i]?.delete();
         }
+        this.shapes.length = 0;
     }
 
     protected get wantedShapes() {
         return 1000;
     }
 
+    /** The chance a pentagon nest spawn is an alpha pentagon. */
+    protected get alphaPentagonChance() {
+        return 0.05;
+    }
+
+    /** The chance a crasher spawn is a big crasher. */
+    protected get bigCrasherChance() {
+        return 0.2;
+    }
+
+    /** The chance a field shape spawn is a pentagon. */
+    protected get pentagonChance() {
+        return 0.04;
+    }
+
+    /** The chance a field shape spawn is a triangle. */
+    protected get triangleChance() {
+        return 0.20;
+    }
+
     public tick() {
-        for (let i = this.wantedShapes; i --> 0;) {
+        const wantedShapes = this.wantedShapes;
+
+        for (let i = wantedShapes; i --> 0;) {
             const shape = this.shapes[i];
             // Alternatively, Entity.exists(shape), though this is probably faster
             if (!shape || shape.hash === 0) this.shapes[i] = this.spawnShape();
+        }
+
+        for (let i = this.shapes.length; i --> wantedShapes;) {
+            const shape = this.shapes[i];
+            if (shape && shape.hash !== 0) shape.delete();
+            this.shapes.pop();
         }
     }
 }

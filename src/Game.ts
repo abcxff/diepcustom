@@ -32,7 +32,6 @@ import MothershipArena from "./Gamemodes/Mothership";
 import MazeArena from "./Gamemodes/Maze";
 import SandboxArena from "./Gamemodes/Sandbox";
 import { ClientBound } from "./Const/Enums";
-import { enableAchievements } from "./config";
 
 /**
  * WriterStream that broadcasts to all of the game's WebSockets.
@@ -79,24 +78,16 @@ export default class GameServer {
     public static globalPlayerCount = 0;
     /** Whether or not the game server is running. */
     public running = true;
-    /** The gamemode the game is running. */
-    public gamemode: string;
     /** The arena's display name. */
     public name: string;
-    /** Whether or not to put players on the map. */
-    public playersOnMap: boolean = false;
     /** All clients connected. */
     public clients: Set<Client>;
-    /** All clients and usernames waiting to spawn while a countdown is active. */
-    public clientsAwaitingSpawn: Map<Client, string> = new Map();
     /** Entity manager of the game. */
     public entities: EntityManager;
     /** The current game tick. */
     public tick: number;
     /** The game's arena entity. */
     public arena: ArenaEntity;
-    /** If achievements can be earned on this game. */
-    public enableAchievements: boolean = enableAchievements;
     /** The interval timer of the tick loop. */
     private _tickInterval: NodeJS.Timeout;
     /** The Arena instantiator */
@@ -104,14 +95,9 @@ export default class GameServer {
 
     public constructor(ArenaClass: DiepGamemodeID | typeof ArenaEntity, name: string) {
         if (typeof ArenaClass === "string") {
-            this.gamemode = ArenaClass;
             ArenaClass = GamemodeToArenaClass[ArenaClass] ?? SandboxArena;
         } else if (!ArenaClass.GAMEMODE_ID) {
-            const defaultArenaId = ArenaClass.name.toLowerCase().replace("arena", "");
-            util.warn(`Missing gamemode ID for arena class, defaulting to '${defaultArenaId}'`);
-            this.gamemode = defaultArenaId;
-        } else {
-            this.gamemode = ArenaClass.GAMEMODE_ID;
+            util.warn(`Missing gamemode ID for arena class, defaulting to '${ArenaClass.name.toLowerCase().replace("arena", "")}'`);
         }
 
         this.name = name;
@@ -131,7 +117,7 @@ export default class GameServer {
             if (success) {
                 GameServer.globalPlayerCount -= 1;
                 GameServer.broadcastPlayerCount();
-                this.clientsAwaitingSpawn.delete(client);
+                this.arena.clientsAwaitingSpawn.delete(client);
             }
 
             return success;
@@ -140,7 +126,7 @@ export default class GameServer {
         this.clients.clear = () => {
             GameServer.globalPlayerCount -= this.clients.size;
             GameServer.broadcastPlayerCount();
-            this.clientsAwaitingSpawn.clear();
+            this.arena.clientsAwaitingSpawn.clear();
 
             return _clear.call(this.clients);
         }
@@ -177,7 +163,7 @@ export default class GameServer {
 
     /** Ends the game instance. */
     public end() {
-        util.saveToLog("Game Instance Ending", "Game running " + this.gamemode + " at `" + this.gamemode + "` is now closing.", 0xEE4132);
+        util.saveToLog("Game Instance Ending", "Game running " + this.arena.gamemode + " at `" + this.arena.gamemode + "` is now closing.", 0xEE4132);
         util.log("Ending Game instance");
 
         clearInterval(this._tickInterval);

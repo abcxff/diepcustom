@@ -32,7 +32,7 @@ import { TeamEntity, TeamGroupEntity } from "../Entity/Misc/TeamEntity";
 
 import Client from "../Client";
 
-import { countdownDuration, factorySpawnChance, scoreboardUpdateInterval } from "../config";
+import { countdownDuration, enableAchievements, factorySpawnChance, scoreboardUpdateInterval } from "../config";
 
 export const enum ArenaState {
     /** Countdown, waiting for players screen */
@@ -54,6 +54,9 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
     /** Gamemode id to be used for gamemode listing */
     public static GAMEMODE_ID: string | null = null;
 
+    /** The gamemode the arena is running. */
+    public gamemode: string;
+
     /** Always existant arena field group. Present in all arenas. */
     public arenaData: ArenaGroup = new ArenaGroup(this);
 
@@ -71,6 +74,13 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
 
     public shapeScoreRewardMultiplier: number = 1;
 
+    /** Whether or not to put players on the map. */
+    public playersOnMap: boolean = false;
+    /** If achievements can be earned in this arena. */
+    public enableAchievements: boolean = enableAchievements;
+    /** All clients and usernames waiting to spawn while a countdown is active. */
+    public clientsAwaitingSpawn: Map<Client, string> = new Map();
+
     /** The boss spawner. Set to null in gamemode file to disable boss spawning. */
     public bossManager: BossManager | null = new BossManager(this);
 
@@ -85,6 +95,8 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
 
     public constructor(game: GameServer) {
         super(game);
+
+        this.gamemode = (this.constructor as typeof ArenaEntity).GAMEMODE_ID || this.constructor.name.toLowerCase().replace("arena", "");
 
         this.updateBounds(this.width = 22300, this.height = 22300);
 
@@ -243,7 +255,7 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
             this.onGameStarted();
         }
 
-        for (const [client, name] of this.game.clientsAwaitingSpawn) {
+        for (const [client, name] of this.clientsAwaitingSpawn) {
             const camera = client.camera;
             if (!Entity.exists(camera)) continue;
 
@@ -261,7 +273,7 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
             }
 
             // Remove this client from waiting list once this is done
-            this.game.clientsAwaitingSpawn.delete(client);
+            this.clientsAwaitingSpawn.delete(client);
         }
     }
 
@@ -366,7 +378,7 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
             ac.positionData.values.angle = angle + Math.PI;
         }
 
-        saveToLog("Arena Closing", "Arena running at `" + this.game.gamemode + "` is now closing.", 0xFFE869);
+        saveToLog("Arena Closing", "Arena running at `" + this.gamemode + "` is now closing.", 0xFFE869);
     }
 
     /** This code will be executed once per game, when the countdown ends and players are spawned into the game. */

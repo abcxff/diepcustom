@@ -125,9 +125,28 @@ export default class Client {
         this.lastPingTick = this.connectTick = game.tick;
     }
 
+    /** Changes the game server the client is connected to. */
+    public setGame(game: GameServer) {
+        if (this.game === game) return;
+
+        const wasAccepted = this.camera !== null;
+        this.game.clients.delete(this);
+
+        if (Entity.exists(this.camera)) this.camera.delete();
+        this.camera = null;
+
+        this.inputs = new ClientInputs(this);
+
+        this.game = game;
+        this.game.clients.add(this);
+        this.lastPingTick = this.connectTick = this.game.tick;
+
+        if (wasAccepted) this.acceptClient();
+    }
+
     /** Accepts the client and creates a camera for it. */
     public acceptClient() {
-        this.write().u8(ClientBound.ServerInfo).stringNT(this.game.gamemode).stringNT(config.host).send();
+        this.write().u8(ClientBound.ServerInfo).stringNT(this.game.arena.gamemode).stringNT(config.host).send();
         this.write().u8(ClientBound.PlayerCount).vu(GameServer.globalPlayerCount).send();
         this.write().u8(ClientBound.Accept).vi(this.accessLevel).send();
         this.camera = new ClientCamera(this.game, this);
@@ -220,7 +239,7 @@ export default class Client {
             // Hardcoded dev password
             if (config.devPasswordHash && createHash("sha256").update(pw).digest("hex") === config.devPasswordHash) {
                 this.accessLevel = config.AccessLevel.FullAccess;
-                util.saveToLog("Developer Connected", "A client connected to the server (`" + this.game.gamemode + "`) with `full` access.", 0x5A65EA);
+                util.saveToLog("Developer Connected", "A client connected to the server (`" + this.game.arena.gamemode + "`) with `full` access.", 0x5A65EA);
             } else {
                 this.accessLevel = config.defaultAccessLevel;
             }
@@ -341,7 +360,7 @@ export default class Client {
                 if (Entity.exists(camera.cameraData.values.player)) return;
 
                 const name = r.stringNT().slice(0, 16);
-                this.game.clientsAwaitingSpawn.set(this, name);
+                this.game.arena.clientsAwaitingSpawn.set(this, name);
 
                 return;
             }
@@ -619,7 +638,7 @@ export default class Client {
         if (this.camera?.cameraData?.player?.nameData?.name) tokens.push("name=" + JSON.stringify(this.camera?.cameraData?.player?.nameData?.name));
         if (verbose) {
             if (this.ws) tokens.push("ip=" + this.ws.getUserData().ipAddress);
-            if (this.game.gamemode) tokens.push("game.gamemode=" + this.game.gamemode);
+            if (this.game.arena.gamemode) tokens.push("game.gamemode=" + this.game.arena.gamemode);
         }
         if (this.terminated) tokens.push("(terminated)");
         if (!tokens.length) return `Client(${this.accessLevel}) {}`

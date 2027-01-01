@@ -48,7 +48,7 @@ const ENABLE_DOMINATOR = false;
  */
 export class TagShapeManager extends ShapeManager {
     protected get wantedShapes() {
-        const size = (this.game.arena.width + this.game.arena.height) / 2;
+        const size = (this.arena.width + this.arena.height) / 2;
         const ratio = Math.ceil(Math.pow(size / 2500, 2));
 
         return Math.floor(12.5 * ratio);
